@@ -1,0 +1,142 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-linen: #f5f2eb;
+  --color-linen-deep: #ece7db;
+  --color-linen-border: #e3ddd0;
+  --color-linen-border-strong: #d1c9b7;
+
+  --color-ink: #1c1a17;
+  --color-ink-secondary: #5a5347;
+  --color-ink-muted: #847b6d;
+
+  --color-cobalt: #2f35b5;
+  --color-cobalt-hover: #242994;
+  --color-cobalt-soft: #eceeff;
+  --color-cobalt-border: #c5caf8;
+
+  --color-sky-accent: #0284c7;
+  --color-sky-accent-hover: #0369a1;
+  --color-sky-soft: #e8f5fe;
+  --color-sky-border: #bae6fd;
+
+  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-spline-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html,
+body {
+  background-color: var(--color-linen);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.card-elevated {
+  background-color: #ffffff;
+  border: 1px solid var(--color-linen-border);
+  border-radius: 1rem;
+  box-shadow:
+    0 1px 2px rgba(34, 28, 18, 0.04),
+    0 10px 26px -16px rgba(34, 28, 18, 0.12);
+}
+
+.card-subtle {
+  background-color: #fbf9f5;
+  border: 1px solid var(--color-linen-border);
+  border-radius: 0.875rem;
+}
+
+/* Blend pure-white isometric room dioramas unframed directly onto warm linen */
+.diorama-blend {
+  mix-blend-mode: multiply;
+  filter: brightness(1.018) contrast(1.02);
+}
+
+@keyframes pin-pulse {
+  0% {
+    transform: translate(-50%, -50%) scale(0.85);
+    opacity: 0.65;
+  }
+  70% {
+    transform: translate(-50%, -50%) scale(1.9);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.9);
+    opacity: 0;
+  }
+}
+
+.animate-pin-pulse {
+  animation: pin-pulse 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes scan-sweep {
+  0%,
+  100% {
+    transform: translateY(10%);
+  }
+  50% {
+    transform: translateY(88%);
+  }
+}
+
+.animate-scan-sweep {
+  animation: scan-sweep 2.4s ease-in-out infinite;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .print-sheet:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
