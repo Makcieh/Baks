@@ -308,7 +308,7 @@ test("recover a box, export and import into a clean device", async ({ page, brow
   await page.getByRole("button", { name: "Restore Tech Cables & Adapters" }).click();
   await expect(page.getByText("Recently removed (0)")).toBeVisible();
   const download = page.waitForEvent("download");
-  await page.getByText("Download backup").click();
+  await page.getByRole("button", { name: "Download backup", exact: true }).click();
   const path = info.outputPath("backup.json");
   await (await download).saveAs(path);
   const other = await browser.newPage({ baseURL, viewport: { width: 375, height: 812 } });
