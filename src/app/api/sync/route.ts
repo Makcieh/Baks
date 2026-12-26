@@ -1,6 +1,5 @@
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { ensureDefaultRooms } from "@/db";
 import { boxes, items, pins, rooms } from "@/db/schema";
 import {
   isPgForeignKeyViolation,
@@ -19,7 +18,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  const { db, response } = requireDb();
+  const { db, response } = await requireDb();
   if (!db) return response;
 
   let body: unknown;
@@ -34,7 +33,6 @@ export async function POST(request: Request) {
     return jsonError("Invalid sync payload", 400, parsed.error.flatten());
   }
 
-  await ensureDefaultRooms(db);
 
   const appliedOpIds: string[] = [];
   const failed: Array<{ opId: string; error: string; permanent?: boolean }> = [];
@@ -108,6 +106,7 @@ export async function POST(request: Request) {
               pin_id: data.pin_id,
               name: data.name,
               qr_code: data.qr_code,
+              profile: data.profile,
               thumbnail_url: data.thumbnail_url,
               updated_at: data.updated_at,
             })
@@ -117,6 +116,7 @@ export async function POST(request: Request) {
                 pin_id: data.pin_id,
                 name: data.name,
                 qr_code: data.qr_code,
+                profile: data.profile,
                 thumbnail_url: data.thumbnail_url,
                 updated_at: data.updated_at,
               },
@@ -140,6 +140,7 @@ export async function POST(request: Request) {
               quantity: data.quantity,
               photo_url: data.photo_url,
               notes: data.notes,
+              tracking: data.tracking,
               checked: data.checked,
               updated_at: data.updated_at,
             })
@@ -152,6 +153,7 @@ export async function POST(request: Request) {
                 quantity: data.quantity,
                 photo_url: data.photo_url,
                 notes: data.notes,
+                tracking: data.tracking,
                 checked: data.checked,
                 updated_at: data.updated_at,
               },

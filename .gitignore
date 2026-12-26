@@ -6,10 +6,18 @@
 
 # testing
 /coverage
+/playwright-report
+/test-results
 
 # next.js
 /.next/
 /out/
+
+# Cloudflare Workers
+/.open-next/
+/.wrangler/
+.dev.vars
+.dev.vars.*
 
 # production
 /build
@@ -38,3 +46,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Personal inventory exports and local credentials
+*-backup-*.json
+.env.*
+!.env.example
+*.key
+*.pfx

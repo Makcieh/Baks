@@ -7,7 +7,7 @@ import { requireDb } from "@/lib/api-helpers";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const { db, response } = requireDb();
+  const { db, response } = await requireDb();
   if (!db) return response;
 
   const { searchParams } = new URL(request.url);

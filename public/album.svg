@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<linearGradient id="bk-blue" x2="0" y2="1"><stop stop-color="#c9edfb"/><stop offset="1" stop-color="#76abcf"/></linearGradient>
+      <linearGradient id="bk-lid" x2=".2" y2="1"><stop stop-color="#77abf5"/><stop offset="1" stop-color="#3b64b6"/></linearGradient>
+      <linearGradient id="bk-kraft" x2=".4" y2="1"><stop stop-color="#ecc592"/><stop offset="1" stop-color="#cf975e"/></linearGradient>
+      <linearGradient id="bk-olive" x2=".2" y2="1"><stop stop-color="#b8cc9f"/><stop offset="1" stop-color="#799267"/></linearGradient>
+      <linearGradient id="bk-red" x2="0" y2="1"><stop stop-color="#f78754"/><stop offset="1" stop-color="#c84c2e"/></linearGradient>
+      <linearGradient id="bk-wall" x2="1" y2=".8"><stop stop-color="#f9f0d9"/><stop offset="1" stop-color="#dfc9b0"/></linearGradient>
+      <linearGradient id="bk-rug"><stop stop-color="#bbc4aa"/><stop offset="1" stop-color="#7c957f"/></linearGradient>
+      <radialGradient id="bk-shadow"><stop stop-color="#38200e" stop-opacity=".28"/><stop offset="1" stop-color="#38200e" stop-opacity="0"/></radialGradient>
+      <pattern id="bk-weave" width="6" height="5" patternUnits="userSpaceOnUse"><path d="M0 2h6M3 0v5" stroke="#445740" opacity=".28" stroke-width=".7"/></pattern>
+      <symbol id="bk-bin" viewBox="0 0 160 110">
+        <ellipse cx="83" cy="92" rx="65" ry="13" fill="url(#bk-shadow)"/>
+        <path fill="#5784af" d="m22 34 117-5-7 50-36 18-65-10Z"/>
+        <path fill="url(#bk-blue)" d="m22 34 76 9-2 54-65-10Z"/>
+        <path fill="#436e9f" d="m31 58 18 4 7-9 20 3 7 10 10 3-2 21-56-8Z" opacity=".48"/>
+        <path d="m36 47 6 37m38-32 1 36m-50-42 4 30" stroke="#edfbff" stroke-width="3" opacity=".65"/>
+        <path d="m104 48-3 41m27-54-4 43" stroke="#93bfdf" stroke-width="3"/>
+        <path fill="#325892" d="m17 31 82 9 44-15v12L99 55 17 43Z"/>
+        <path fill="url(#bk-lid)" d="m17 31 44-17 82 11-44 18Z"/>
+        <path d="m28 31 35-13 69 8-34 13Z" fill="#82b3f0" stroke="#9bc7ff" stroke-width="1.3"/>
+        <path d="m18 31 81 12 43-18" stroke="#bbd9ff" stroke-width="1.4" fill="none"/>
+        <path d="m111 41 19-8-1 10-17 8Z" fill="#183962"/><path d="m113 42 14-6" stroke="#5383c4" stroke-width="2"/>
+        <path fill="#1c3e75" d="m32 36 13 2 1 12-12-2Zm43 7 13 2v11l-12-2Z"/>
+        <g transform="matrix(1 .14 .07 1 47 58)"><rect width="29" height="17" rx="2" fill="#fffef6"/><path d="M5 5h19M5 9h12M5 12h15" fill="none" stroke="#6b87a0" stroke-width="1.5"/></g>
+      </symbol>
+      <symbol id="bk-carton" viewBox="0 0 160 110">
+        <ellipse cx="80" cy="93" rx="64" ry="13" fill="url(#bk-shadow)"/>
+        <path fill="#ae713d" d="m25 28 105-3v55L70 98 25 81Z"/>
+        <path fill="url(#bk-kraft)" d="m70 44 60-17v53L70 98Z"/>
+        <path fill="#f4cf9e" d="m25 28 60-16 45 15-60 17Z"/>
+        <path d="m47 36 61-17" stroke="#9c602e" stroke-width="1.4"/>
+        <path fill="#ffe3b7" d="m48 22 15-4 45 15-15 5Z"/>
+        <path d="M93 38v18l3-3 3 1 3-3 3 1 3-2V33Z" fill="#efd3a6"/>
+        <path d="m26 29 44 16 59-17M70 45v52" stroke="#ffdeaa" fill="none" stroke-width="1.4"/>
+        <g transform="matrix(1 .36 0 1 32 46)"><rect width="27" height="22" rx="1.2" fill="#fff9ec"/><path d="M4 4h18M4 8h12M4 12v6m3-6v6m2-6v6m3-6v6m4-6v6m2-6v6m4-6v6" stroke="#704b31" stroke-width="1.4"/></g>
+        <path d="M110 80V69l-3 4m3-4 3 2m6 6V66l-3 4m3-4 3 2m-16 16 17-5" fill="none" stroke="#90612e" stroke-width="1.6"/>
+      </symbol>
+      <symbol id="bk-basket" viewBox="0 0 160 110">
+        <ellipse cx="78" cy="92" rx="63" ry="12" fill="url(#bk-shadow)"/>
+        <path d="m23 33 43-17 70 10-38 20Z" fill="#68825a"/>
+        <g transform="rotate(7 78 32)"><rect x="40" y="20" width="73" height="21" rx="8" fill="#d7b583"/><rect x="46" y="12" width="68" height="18" rx="7" fill="#fffaf1"/><path d="M48 24h61" stroke="#e7d7bb" stroke-width="2"/></g>
+        <path d="m23 34 78 10 35-17-6 53-34 16-66-9Z" fill="#587453"/>
+        <path d="m23 34 78 10-5 52-66-9Z" fill="url(#bk-olive)"/>
+        <path d="m23 34 78 10 35-17-6 53-34 16-66-9Z" fill="url(#bk-weave)"/>
+        <path d="m23 34 78 10 35-17" fill="none" stroke="#c5d5ad" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="m24 40 76 10 34-17" fill="none" stroke="#4a6747" stroke-opacity=".5" stroke-width="1.6"/>
+        <path d="m55 56 19 3" stroke="#374e37" stroke-width="8" stroke-linecap="round"/>
+        <path d="m112 51 11-5" stroke="#324a39" stroke-width="6" stroke-linecap="round"/>
+        <path d="m47 73 30 4v10l-29-4Z" fill="#f4e7d0"/><path d="m54 79 16 2" stroke="#99774f" stroke-width="2"/>
+      </symbol>
+      <symbol id="bk-tools" viewBox="0 0 160 110">
+        <ellipse cx="77" cy="92" rx="69" ry="14" fill="url(#bk-shadow)"/>
+        <path d="M20 42 56 27l82 5v49L60 97 21 80Z" fill="#952f21"/>
+        <path d="m60 56 78-14v39L60 97Z" fill="url(#bk-red)"/>
+        <path d="M20 42 56 27l82 5-78 24Z" fill="#f8a672"/>
+        <path d="m20 53 40 16 78-15v5L60 74 20 57Z" fill="#293746"/>
+        <path d="m20 41 5-11 34-13 73 10 6 14-78 17Z" fill="#ec7444"/>
+        <path d="m25 30 34-13 73 10-69 15Z" fill="#ffa477"/>
+        <path d="m20 41 5-11 38 12-3 16Z" fill="#c34d36"/>
+        <path d="M63 33V22q0-6 6-7L94 10q6-1 6 5v10" stroke="#293541" stroke-width="7" stroke-linejoin="round" fill="none"/>
+        <path d="M63 32v-9q0-5 6-6l24-5" stroke="#6e7783" stroke-width="1.4" fill="none"/>
+        <path d="m75 60 10-2v18l-10 2Zm41-8 10-2v18l-10 2Z" fill="#303744"/>
+        <path d="m76 65 8-2v9l-8 2Zm41-8 8-2v9l-8 2Z" fill="#d8dce1"/>
+        <path d="m32 55 15 6v10l-15-6Z" fill="#70251f"/>
+      </symbol>
+      <symbol id="bk-room" viewBox="0 0 340 198">
+        <path fill="url(#bk-wall)" d="M0 0h340v198H0z"/>
+        <path fill="#fff8dc" opacity=".5" d="M88 0h69L23 155H0v-54ZM178 0h35L79 155H44Z"/>
+        <path d="M0 150h340v48H0z" fill="#d3ad84"/><path d="M0 146h340" stroke="#fff5dc" stroke-width="9"/>
+        <path d="M-10 166H350M-10 185H350M86 150l-39 48m178-48 30 48" fill="none" stroke="#b38b67" opacity=".5"/>
+        <path d="M75 177h210l34 21H36Z" fill="url(#bk-rug)"/>
+        <path d="m70 181 219 0M54 190h245" stroke="#e7edd7" stroke-width="2"/>
+        <path d="M265 22h49v57h-49Z" fill="#af8968"/><path d="M268 25h43v51h-43Z" fill="#fff7e5"/>
+        <path d="M273 30h33v41h-33Z" fill="#dbe6d0"/><circle cx="295" cy="42" r="8" fill="#eba165"/>
+        <path d="M273 60q18-16 33-10v21h-33Z" fill="#7f9a7d"/><path d="M273 54q22 0 33 15v2h-33Z" fill="#526f60"/>
+        <g transform="translate(39 145)">
+          <ellipse cy="22" rx="34" ry="5" fill="#835b3d" opacity=".18"/>
+          <path d="M-4-7Q-25-69-14-106M3-5Q1-83 13-118M4-6Q16-53 33-67" stroke="#4a6245" stroke-width="2" fill="none"/>
+          <path d="M-13-82Q-42-81-31-108Q-14-100-13-82M4-83Q-9-107 15-122Q25-95 4-83M-11-45Q-40-44-38-79Q-14-78-11-45M14-41Q17-77 42-78Q40-51 14-41" fill="#526f48"/>
+          <path d="M-16-69Q-14-100 6-98Q6-79-16-69M-3-28Q-10-66 17-71Q18-45-3-28M-10-22Q-37-28-33-49Q-9-41-10-22" fill="#839d66"/>
+          <path d="M-18-13H18L13 21h-26Z" fill="#be674a"/><rect x="-21" y="-20" width="42" height="10" rx="3" fill="#db8661"/>
+        </g>
+      </symbol>
+      <symbol id="bk-bed" viewBox="0 0 340 198">
+        <use href="#bk-room"/>
+        <path d="M87 110h253v51H87Z" fill="#77604f"/><ellipse cx="210" cy="161" rx="122" ry="6" fill="#775740" opacity=".3"/>
+        <path d="M83 83h260v47H83Z" fill="#956341"/><path d="M88 61q0-12 12-12h244v68H88Z" fill="#fff9ef"/>
+        <rect x="95" y="21" width="115" height="50" rx="14" fill="#fbf5e9" transform="rotate(-6 152 43)"/>
+        <rect x="156" y="23" width="65" height="53" rx="11" fill="#bf926c" transform="rotate(8 171 46)"/>
+        <path d="M88 74q0-18 26-18l80 2q59-5 146 2v61H204q-47 0-59-14H88Z" fill="#8aa691"/>
+        <path d="M88 81q0-16 20-16h232v33H88Z" fill="#b3c6ad"/><path d="M116 57q-13 9-11 41M131 57q-13 9-11 41" stroke="#e4edd4" stroke-width="3" fill="none"/>
+        <path d="M83 116h257v15H83ZM89 128h13v39H89Zm219 0h13v39h-13Z" fill="#ae7851"/>
+        <path d="M83 117h257" stroke="#d69963" stroke-width="3"/>
+
+        <path d="M254 140h40v18h-40Z" fill="#caa783"/><path d="M252 137h44v5h-44Z" fill="#f0d2a7"/>
+      </symbol>
+      <symbol id="bk-shelf" viewBox="0 0 340 198">
+        <use href="#bk-room"/>
+        <path d="M79 5h175v157H79Z" fill="#9c7151"/><path d="M87 12h159v144H87Z" fill="#c7a47d"/>
+        <path d="M87 13h159v8H87Zm0 72h159v10H87Z" fill="#a27b5b"/>
+        <path d="M79 81h175v7H79Zm0 72h175v9H79Z" fill="#ad7751"/>
+        <path d="M97 34h15v47H97Z" fill="#5b726b"/><path d="M113 31h13v50h-13z" fill="#eee4ce"/>
+        <path d="m127 37 13-3 10 45-13 2Z" fill="#9b593c"/>
+        <path d="M99 111h30v42H99Z" fill="#e8ceb0"/><path d="M96 108h36v6H96Z" fill="#f8e9d5"/>
+        <rect x="263" y="128" width="68" height="30" rx="8" fill="#829781"/><rect x="259" y="119" width="76" height="17" rx="8" fill="#b9c4a3"/>
+      </symbol>
+    </svg>

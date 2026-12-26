@@ -1,3 +1,4 @@
+import { types, sizes } from "./box-style";
 import { z } from "zod";
 
 const MAX_DATA_URL_LENGTH = 2_500_000;
@@ -72,6 +73,16 @@ export const boxPayloadSchema = z.object({
     .min(1)
     .max(64)
     .transform((v) => v.toUpperCase()),
+  profile: z.object({
+    capacity: z.number().int().min(1).max(999999).optional(),
+    favorite: z.boolean().optional(),
+    kind: z.enum(Object.keys(types) as [keyof typeof types, ...(keyof typeof types)[]]),
+    color: z.string().trim().min(1).max(32),
+    hex: z.string().regex(/^#[a-f0-9]{6}$/i).optional(),
+    size: z.enum(sizes),
+    locationPhoto: optionalImageUrlSchema,
+    marker: z.object({ x: z.number().min(0).max(100), y: z.number().min(0).max(100) }).nullable(),
+  }).nullable().optional(),
   thumbnail_url: optionalImageUrlSchema,
   updated_at: isoDateSchema,
 });
@@ -86,6 +97,15 @@ export const itemPayloadSchema = z.object({
   quantity: z.number().int().min(1).max(99999).optional().default(1),
   photo_url: optionalImageUrlSchema,
   notes: z.string().max(2000).optional().default(""),
+  tracking: z.object({
+    favorite: z.boolean().optional(),
+    expires: z.string().date().optional(),
+    loan: z.object({
+      borrower: z.string().trim().min(1).max(100),
+      due: z.string().date().optional(),
+      quantity: z.number().int().min(1).max(99999),
+    }).optional(),
+  }).nullable().optional(),
   checked: z.boolean().optional().default(false),
   updated_at: isoDateSchema,
 });

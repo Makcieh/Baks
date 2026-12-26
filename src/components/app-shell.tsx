@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  MapPin,
+  Boxes,
   Package,
   Plus,
   Printer,
@@ -18,6 +18,17 @@ import { GlobalSearchModal } from "./global-search-modal";
 import { useAppConfig } from "./providers";
 import { SettingsModal } from "./settings-modal";
 import { SyncBadge } from "./sync-badge";
+import { InventoryProvider } from "./inventory-provider";
+
+function NewBoxLink() {
+  return (
+    <Link href="/boxes/new" aria-label="New Box"
+      className="hidden lg:inline-flex shrink-0 items-center gap-1.5 rounded-full bg-cobalt px-3.5 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-cobalt-hover">
+      <Plus className="size-4" />
+      <span className="hidden sm:inline">New Box</span>
+    </Link>
+  );
+}
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -27,8 +38,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) return;
+      if (e.key === "Escape") setSettingsOpen(false);
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
+        setSettingsOpen(false);
         setSearchOpen((prev) => !prev);
       }
     };
@@ -36,24 +50,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const isRooms = pathname === "/";
-  const isInventory = pathname.startsWith("/inventory");
-  const isScan = pathname.startsWith("/scan");
+  const isAlbum = pathname === "/";
+  const isInventory = pathname.startsWith("/inventory") || pathname.startsWith("/boxes");
   const isLabels = pathname.startsWith("/labels");
 
   return (
     <div className="flex min-h-dvh flex-col bg-linen">
       {/* Sticky Top Header */}
       <header className="no-print sticky top-0 z-30 border-b border-linen-border bg-linen/90 backdrop-blur-md">
-        <div className="mx-auto flex h-15 max-w-[1480px] items-center justify-between gap-3 px-4 lg:h-16 lg:px-6">
+        <div className="mx-auto flex h-15 max-w-[1440px] items-center justify-between gap-3 px-4 lg:h-[74px] lg:px-8">
           {/* Brand */}
-          <div className="flex items-center gap-5">
+          <div className="flex min-w-0 items-center gap-5">
             <Link
               href="/"
-              className="flex items-center gap-2.5 rounded-xl py-1 pr-1 transition hover:opacity-90"
+              className="flex min-w-0 items-center gap-2.5 rounded-xl py-1 pr-1 transition hover:opacity-90"
             >
               <BrandMark className="h-8 w-8 shrink-0" />
-              <span className="font-display text-lg font-extrabold tracking-tight text-ink">
+              <span className="max-w-40 truncate font-display text-xl font-extrabold tracking-tight text-ink">
                 {config.appName}
               </span>
             </Link>
@@ -64,13 +77,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 href="/"
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition",
-                  isRooms
+                  isAlbum
                     ? "bg-cobalt text-white shadow-xs"
                     : "text-ink-secondary hover:bg-linen-deep hover:text-ink"
                 )}
               >
-                <MapPin className="h-3.5 w-3.5" />
-                Rooms
+                <Boxes className="h-3.5 w-3.5" />
+                My boxes
               </Link>
               <Link
                 href="/inventory"
@@ -91,11 +104,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="hidden max-w-md flex-1 items-center justify-between gap-3 rounded-full border border-linen-border bg-white px-4 py-2 text-left text-sm text-ink-muted shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition hover:border-linen-border-strong md:flex"
+            className="hidden min-w-28 max-w-md flex-1 items-center justify-between gap-3 rounded-full border border-linen-border bg-white px-4 py-2.5 text-left text-sm text-ink-muted shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition hover:border-linen-border-strong md:flex"
           >
             <span className="flex items-center gap-2 truncate">
               <Search className="h-4 w-4 shrink-0 text-ink-muted" />
-              <span className="truncate">Search items, boxes, or rooms…</span>
+              <span className="truncate">Search items, boxes, or locations…</span>
             </span>
             <kbd className="font-mono-code shrink-0 rounded-md border border-linen-border bg-linen px-1.5 py-0.5 text-[10px] font-medium text-ink-muted">
               Ctrl K
@@ -103,27 +116,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </button>
 
           {/* Right Tools & Actions */}
-          <div className="flex items-center gap-2">
-            <div className="hidden items-center gap-1.5 lg:flex">
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <Link
                 href="/scan"
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition",
-                  isScan
-                    ? "border-sky-accent bg-sky-accent text-white"
-                    : "border-sky-border bg-sky-soft text-sky-accent-hover hover:bg-sky-100"
-                )}
+                className="btn primary small"
               >
                 <QrCode className="h-3.5 w-3.5" />
-                Scan QR
+                Find by code
               </Link>
               <Link
                 href="/labels"
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition",
+                  "hidden lg:inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition",
                   isLabels
                     ? "border-sky-accent bg-sky-accent text-white"
-                    : "border-sky-border bg-sky-soft text-sky-accent-hover hover:bg-sky-100"
+                    : "border-sky-border bg-sky-soft text-sky-accent-hover hover:bg-linen-deep"
                 )}
               >
                 <Printer className="h-3.5 w-3.5" />
@@ -134,18 +142,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="hidden sm:block">
               <SyncBadge onClick={() => setSettingsOpen(true)} />
             </div>
-            <div className="sm:hidden">
-              <SyncBadge compact onClick={() => setSettingsOpen(true)} />
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              className="rounded-full border border-linen-border bg-white p-2 text-ink-secondary hover:bg-linen-deep md:hidden"
-              aria-label="Search inventory"
-            >
-              <Search className="h-4 w-4" />
-            </button>
 
             <button
               type="button"
@@ -156,20 +152,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Settings2 className="h-4 w-4" />
             </button>
 
-            <Link
-              href="/boxes/new"
-              className="inline-flex items-center gap-1.5 rounded-full bg-cobalt px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-cobalt-hover"
-            >
-              <Plus className="h-4 w-4" />
-              <span className="hidden sm:inline">New Box</span>
-            </Link>
+            <NewBoxLink />
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto w-full max-w-[1480px] flex-1 px-4 pb-24 pt-4 lg:px-6 lg:pb-8 lg:pt-5">
-        {children}
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-24 pt-4 lg:px-8 lg:pb-8 lg:pt-6">
+        <InventoryProvider>
+          {children}
+          {searchOpen && <GlobalSearchModal open onClose={() => setSearchOpen(false)} />}
+          {settingsOpen && <SettingsModal open onClose={() => setSettingsOpen(false)} />}
+        </InventoryProvider>
       </main>
 
       {/* Mobile Bottom Navigation Bar */}
@@ -182,11 +176,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             href="/"
             className={cn(
               "flex flex-col items-center gap-0.5 rounded-xl py-1 text-[11px] font-semibold",
-              isRooms ? "text-cobalt" : "text-ink-muted"
+              isAlbum ? "text-cobalt" : "text-ink-muted"
             )}
           >
-            <MapPin className="h-5 w-5" />
-            Rooms
+            <Boxes className="h-5 w-5" />
+            My boxes
           </Link>
           <Link
             href="/inventory"
@@ -196,31 +190,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
           >
             <Package className="h-5 w-5" />
-            Boxes
+            Inventory
           </Link>
-          <Link
-            href="/scan"
-            className="flex flex-col items-center"
-            aria-label="Scan QR Code"
-          >
-            <span
-              className={cn(
-                "-mt-5 flex h-12 w-12 items-center justify-center rounded-full border-4 border-linen shadow-md transition",
-                isScan
-                  ? "bg-sky-accent-hover text-white"
-                  : "bg-sky-accent text-white"
-              )}
-            >
-              <QrCode className="h-5 w-5" />
-            </span>
-            <span
-              className={cn(
-                "mt-0.5 text-[11px] font-semibold",
-                isScan ? "text-sky-accent-hover" : "text-ink-muted"
-              )}
-            >
-              Scan
-            </span>
+          <Link href="/boxes/new" aria-label="Add box" className="flex flex-col items-center text-[11px] font-semibold text-cobalt">
+            <span className="-mt-5 mb-1 rounded-full border-4 border-linen bg-cobalt p-2.5 text-white"><Plus className="size-5" /></span>
+            Add box
           </Link>
           <Link
             href="/labels"
@@ -243,8 +217,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </nav>
 
-      <GlobalSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
-      <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+
     </div>
   );
 }

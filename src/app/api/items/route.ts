@@ -8,7 +8,7 @@ import { itemPayloadSchema } from "@/lib/validation";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const { db, response } = requireDb();
+  const { db, response } = await requireDb();
   if (!db) return response;
 
   const { searchParams } = new URL(request.url);
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const { db, response } = requireDb();
+  const { db, response } = await requireDb();
   if (!db) return response;
 
   const body = await request.json().catch(() => null);
@@ -48,6 +48,7 @@ export async function POST(request: Request) {
         quantity: parsed.data.quantity,
         photo_url: parsed.data.photo_url,
         notes: parsed.data.notes,
+        tracking: parsed.data.tracking,
         checked: parsed.data.checked,
         updated_at: now,
       })

@@ -1,3 +1,5 @@
+import { authenticated } from "./cloud-session";
+import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { getDb, type AppDatabase } from "@/db";
 
@@ -11,9 +13,14 @@ export function dbNotConfiguredResponse() {
   );
 }
 
-export function requireDb():
+export async function requireDb(): Promise<
   | { db: AppDatabase; response: null }
-  | { db: null; response: NextResponse } {
+  | { db: null; response: NextResponse }> {
+  if (process.env.DATABASE_URL?.trim()) {
+    if ((await headers()).get("sec-fetch-site") === "cross-site" || !(await authenticated())) {
+      return { db: null, response: jsonError("Sign in to cloud sync in Settings.", 401) };
+    }
+  }
   const db = getDb();
   if (!db) {
     return { db: null, response: dbNotConfiguredResponse() };

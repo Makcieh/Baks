@@ -1,5 +1,13 @@
 "use client";
 
+import { useLiveQuery } from "dexie-react-hooks";
+import { getMeta } from "@/lib/offline-db";
+import { OrganizerSettings } from "./organizers";
+import { useInventory } from "./inventory-provider";
+import { HelpAndAbout } from "./welcome";
+import { ShareApp } from "./share-app";
+import { Recovery } from "./recovery";
+import { CloudAccess } from "./cloud-access";
 import { useEffect, useState } from "react";
 import {
   CloudUpload,
@@ -19,7 +27,7 @@ import {
   applyPrefixToExistingBoxes,
   exportInventoryJson,
   pushAllLocalToNeon,
-  resetLocalDemoData,
+  removeLegacySamples,
 } from "@/lib/repository";
 import { useAppConfig, useSync, useToast } from "./providers";
 
@@ -39,6 +47,8 @@ export function SettingsModal({
   const [appUrl, setAppUrl] = useState(config.appUrl);
   const [renameExisting, setRenameExisting] = useState(false);
   const [busy, setBusy] = useState(false);
+  const { boxes } = useInventory();
+  const samples = useLiveQuery(async () => await getMeta("hasLocalDemoSeed", false) && !await getMeta("samplesRemoved", false));
   const [confirmReset, setConfirmReset] = useState(false);
 
   useEffect(() => {
@@ -61,16 +71,11 @@ export function SettingsModal({
     setBusy(true);
     try {
       const oldPrefix = config.boxCodePrefix;
-      updateConfig({
-        appName,
-        boxCodePrefix: previewPrefix,
-        appUrl,
-      });
-
       let renamed = 0;
       if (renameExisting && prefixChanged) {
         renamed = await applyPrefixToExistingBoxes(oldPrefix, previewPrefix);
       }
+      updateConfig({ appName, boxCodePrefix: previewPrefix, appUrl });
 
       toast({
         tone: "success",
@@ -107,6 +112,7 @@ export function SettingsModal({
   }
 
   async function handlePushAll() {
+    if (!window.confirm("Merge this device’s inventory into Neon? Local records will overwrite matching records on the server.")) return;
     setBusy(true);
     try {
       await pushAllLocalToNeon();
@@ -125,9 +131,12 @@ export function SettingsModal({
   async function handleResetDemo() {
     setBusy(true);
     try {
-      await resetLocalDemoData(previewPrefix);
+      await removeLegacySamples();
       setConfirmReset(false);
-      toast({ tone: "info", title: "Starter demo inventory restored locally" });
+      toast({ tone: "info", title: "Unused samples removed" });
+      onClose();
+    } catch (err) {
+      toast({ tone: "error", title: err instanceof Error ? err.message : "Could not change samples" });
     } finally {
       setBusy(false);
     }
@@ -149,10 +158,10 @@ export function SettingsModal({
             </div>
             <div>
               <h2 className="text-base font-bold text-ink">
-                Settings &amp; Sync
+                Settings
               </h2>
               <p className="text-xs text-ink-muted">
-                Configure app branding, box codes, and Neon sync
+                Manage your album and saved data
               </p>
             </div>
           </div>
@@ -166,6 +175,29 @@ export function SettingsModal({
           </button>
         </div>
 
+        <ShareApp />
+        <HelpAndAbout />
+        <OrganizerSettings type="area" />
+        <OrganizerSettings type="color" />
+        <section className="space-y-3 border-b border-linen-border py-4">
+          <h3 className="text-sm font-bold">Your inventory</h3>
+          <p className="text-xs text-ink-secondary">{boxes.length} boxes &middot; {syncState.databaseConfigured ? "Cloud sync enabled" : "Saved on this device"}</p>
+          <button type="button" className="btn small" onClick={handleExportJson}><Download /> Download backup</button>
+          <p className="text-xs text-ink-secondary">Save a copy of your boxes, photos and items before clearing browser data.</p>
+          <Recovery />
+          <CloudAccess />
+          {syncState.databaseConfigured === false && samples === true &&
+            (confirmReset ? <div className="space-y-2 rounded-xl bg-linen p-3 text-xs">
+              <p>Remove untouched sample boxes and unused sample areas? Your own boxes and edited samples will stay.</p>
+              <button className="btn small danger" disabled={busy} onClick={handleResetDemo}>Remove samples</button>
+              <button className="btn small ml-2" onClick={() => setConfirmReset(false)}>Cancel</button>
+            </div> : <button className="btn small" disabled={busy} onClick={() => setConfirmReset(true)}>
+              Remove sample data
+            </button>)}
+        </section>
+        <details className="mt-4">
+          <summary className="cursor-pointer text-sm font-bold">Advanced settings</summary>
+          <p className="mt-1 text-xs text-ink-secondary">App name and QR code format</p>
         <form onSubmit={handleSaveBranding} className="mt-5 space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block space-y-1.5">
@@ -182,7 +214,7 @@ export function SettingsModal({
 
             <label className="block space-y-1.5">
               <span className="text-xs font-semibold text-ink">
-                Box-Code Prefix
+                Box code prefix
               </span>
               <div className="flex items-center overflow-hidden rounded-xl border border-linen-border bg-linen/50 focus-within:border-cobalt focus-within:bg-white">
                 <input
@@ -208,6 +240,8 @@ export function SettingsModal({
             </span>
             <input
               type="url"
+              pattern="https?://.+"
+              maxLength={512}
               value={appUrl}
               onChange={(e) => setAppUrl(e.target.value)}
               placeholder="https://baks.yourdomain.com"
@@ -255,22 +289,18 @@ export function SettingsModal({
               disabled={busy}
               className="rounded-xl bg-cobalt px-4 py-2 text-xs font-semibold text-white transition hover:bg-cobalt-hover disabled:opacity-60"
             >
-              Save Branding
+              Save settings
             </button>
           </div>
-          <p className="text-[11px] text-ink-muted">
-            Defaults are read from <code className="font-mono-code">src/config/app.ts</code> and{" "}
-            <code className="font-mono-code">NEXT_PUBLIC_APP_NAME</code> /{" "}
-            <code className="font-mono-code">NEXT_PUBLIC_BOX_CODE_PREFIX</code>.
-          </p>
+
         </form>
 
-        {/* Sync Section */}
+        {syncState.databaseConfigured && (
         <div className="mt-6 border-t border-linen-border pt-5">
           <div className="flex items-center justify-between">
             <h3 className="flex items-center gap-2 text-sm font-bold text-ink">
               <Database className="h-4 w-4 text-sky-accent" />
-              Neon Postgres &amp; Offline Sync
+              Household cloud sync
             </h3>
             <span className="font-mono-code rounded-full bg-linen px-2.5 py-0.5 text-[11px] font-medium text-ink-secondary">
               {syncState.pendingCount} pending
@@ -290,15 +320,6 @@ export function SettingsModal({
                 {formatRelativeTime(syncState.lastSyncedAt)}
               </span>
             </div>
-            {syncState.databaseConfigured === false && (
-              <p className="mt-2.5 rounded-lg border border-linen-border bg-white p-2.5 text-[11px] leading-relaxed text-ink-secondary">
-                Running offline-first in IndexedDB. Set{" "}
-                <code className="font-mono-code text-ink">DATABASE_URL</code> in{" "}
-                <code className="font-mono-code text-ink">.env.local</code> and run{" "}
-                <code className="font-mono-code text-ink">npm run db:push</code> to sync
-                across devices with Neon Postgres.
-              </p>
-            )}
             {syncState.lastError && (
               <p className="mt-2 rounded-lg bg-rose-50 p-2 text-[11px] text-rose-700">
                 {syncState.lastError}
@@ -322,7 +343,7 @@ export function SettingsModal({
               <button
                 type="button"
                 onClick={handlePushAll}
-                disabled={busy}
+                disabled={busy || syncState.mode === "syncing"}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-linen-border bg-white px-3 py-2 text-xs font-semibold text-ink hover:bg-linen disabled:opacity-60"
               >
                 <CloudUpload className="h-3.5 w-3.5" />
@@ -330,47 +351,9 @@ export function SettingsModal({
               </button>
             )}
           </div>
-        </div>
+        </div>)}
 
-        {/* Local Data Actions */}
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-linen-border pt-4">
-          <button
-            type="button"
-            onClick={handleExportJson}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-linen-border bg-white px-3 py-2 text-xs font-semibold text-ink hover:bg-linen"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Export JSON
-          </button>
-
-          {!confirmReset ? (
-            <button
-              type="button"
-              onClick={() => setConfirmReset(true)}
-              className="rounded-xl px-3 py-2 text-xs font-medium text-ink-muted hover:bg-rose-50 hover:text-rose-600"
-            >
-              Reset local demo data
-            </button>
-          ) : (
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setConfirmReset(false)}
-                className="rounded-xl px-2.5 py-1.5 text-xs text-ink-secondary hover:bg-linen"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleResetDemo}
-                disabled={busy}
-                className="rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
-              >
-                Confirm reset
-              </button>
-            </div>
-          )}
-        </div>
+        </details>
       </div>
     </div>
   );

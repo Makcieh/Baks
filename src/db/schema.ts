@@ -1,4 +1,7 @@
+import type { Tracking } from "@/types/inventory";
+import type { Profile } from "@/lib/box-style";
 import {
+  jsonb,
   boolean,
   doublePrecision,
   index,
@@ -43,6 +46,7 @@ export const boxes = pgTable(
       .references(() => pins.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     qr_code: text("qr_code").notNull().unique(),
+    profile: jsonb("profile").$type<Profile>(),
     thumbnail_url: text("thumbnail_url"),
     updated_at: timestamp("updated_at", { withTimezone: true })
       .defaultNow()
@@ -66,6 +70,7 @@ export const items = pgTable(
     quantity: integer("quantity").notNull().default(1),
     photo_url: text("photo_url"),
     notes: text("notes").notNull().default(""),
+    tracking: jsonb("tracking").$type<Tracking>(),
     checked: boolean("checked").notNull().default(false),
     updated_at: timestamp("updated_at", { withTimezone: true })
       .defaultNow()

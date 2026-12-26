@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 type RouteContext = { params: Promise<{ id: string }> };
 
 export async function GET(_request: Request, context: RouteContext) {
-  const { db, response } = requireDb();
+  const { db, response } = await requireDb();
   if (!db) return response;
   const { id } = await context.params;
 
@@ -20,7 +20,7 @@ export async function GET(_request: Request, context: RouteContext) {
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
-  const { db, response } = requireDb();
+  const { db, response } = await requireDb();
   if (!db) return response;
   const { id } = await context.params;
 
@@ -47,7 +47,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 }
 
 export async function DELETE(_request: Request, context: RouteContext) {
-  const { db, response } = requireDb();
+  const { db, response } = await requireDb();
   if (!db) return response;
   const { id } = await context.params;
 

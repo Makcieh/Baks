@@ -5,7 +5,7 @@ export function formatRelativeTime(iso: string | null | undefined): string {
 
   const diffMs = Date.now() - date.getTime();
   const diffSec = Math.max(0, Math.floor(diffMs / 1000));
-  if (diffSec < 45) return "Just now";
+  if (diffSec < 60) return "Just now";
   const diffMin = Math.floor(diffSec / 60);
   if (diffMin < 60) return `${diffMin}m ago`;
   const diffHr = Math.floor(diffMin / 60);

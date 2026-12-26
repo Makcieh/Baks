@@ -45,7 +45,7 @@ export function SyncBadge({
       case "local-only":
         return {
           icon: <HardDrive className="h-3.5 w-3.5 text-ink-muted" />,
-          label: "Local cache",
+          label: "Local only",
           tone: "bg-white border-linen-border text-ink-secondary",
         };
       case "error":

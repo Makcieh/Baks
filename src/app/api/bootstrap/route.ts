@@ -1,8 +1,8 @@
+import { requireDb } from "@/lib/api-helpers";
 import { asc, desc } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import {
-  ensureDefaultRooms,
-  getDb,
+  isDatabaseConfigured,
   serializeBox,
   serializeItem,
   serializePin,
@@ -13,8 +13,7 @@ import { boxes, items, pins, rooms } from "@/db/schema";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const db = getDb();
-  if (!db) {
+  if (!isDatabaseConfigured()) {
     return NextResponse.json({
       configured: false,
       snapshot: null,
@@ -22,8 +21,9 @@ export async function GET() {
     });
   }
 
+  const { db, response } = await requireDb();
+  if (!db) return response;
   try {
-    await ensureDefaultRooms(db);
     const [roomRows, pinRows, boxRows, itemRows] = await Promise.all([
       db.select().from(rooms).orderBy(asc(rooms.sort_order), asc(rooms.name)),
       db.select().from(pins).orderBy(asc(pins.label)),

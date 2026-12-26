@@ -1,3 +1,4 @@
+import type { Profile } from "@/lib/box-style";
 export interface Room {
   id: string;
   name: string;
@@ -21,11 +22,19 @@ export interface Box {
   pin_id: string;
   name: string;
   qr_code: string;
+  profile?: Profile | null;
   thumbnail_url: string | null;
   updated_at: string;
 }
 
+export interface Tracking {
+  favorite?: boolean;
+  expires?: string;
+  loan?: { borrower: string; due?: string; quantity: number };
+}
+
 export interface Item {
+  tracking?: Tracking | null;
   id: string;
   box_id: string;
   name: string;

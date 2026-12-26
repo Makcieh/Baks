@@ -1,11 +1,6 @@
-import { DEFAULT_APP_CONFIG } from "@/config/app";
-import {
-  DEFAULT_ROOMS,
-  SEED_VERSION,
-  buildStarterSeed,
-} from "@/db/seed-data";
 import type {
   InventorySnapshot,
+  SyncOperation,
   SyncState,
 } from "@/types/inventory";
 import { getMeta, offlineDb, setMeta } from "./offline-db";
@@ -50,45 +45,19 @@ export async function refreshPendingCount(): Promise<number> {
   return count;
 }
 
-export async function ensureLocalInitialized(
-  prefix = DEFAULT_APP_CONFIG.boxCodePrefix
-): Promise<void> {
-  const initialized = await getMeta<boolean>("initialized", false);
-  const roomCount = await offlineDb.rooms.count();
-
-  if (initialized && roomCount > 0) {
-    const lastSyncedAt = await getMeta<string | null>("lastSyncedAt", null);
-    const pendingCount = await offlineDb.syncQueue.count();
-    emit({ lastSyncedAt, pendingCount });
-    return;
-  }
-
-  const seed = buildStarterSeed(prefix);
-  await offlineDb.transaction(
-    "rw",
-    [offlineDb.rooms, offlineDb.pins, offlineDb.boxes, offlineDb.items, offlineDb.meta],
-    async () => {
-      if ((await offlineDb.rooms.count()) === 0) {
-        await offlineDb.rooms.bulkPut(seed.rooms);
-      }
-      if ((await offlineDb.pins.count()) === 0 && !initialized) {
-        await offlineDb.pins.bulkPut(seed.pins);
-        await offlineDb.boxes.bulkPut(seed.boxes);
-        await offlineDb.items.bulkPut(seed.items);
-        await offlineDb.meta.put({ key: "hasLocalDemoSeed", value: true });
-      }
-      await offlineDb.meta.put({ key: "initialized", value: true });
-      await offlineDb.meta.put({ key: "seedVersion", value: SEED_VERSION });
-    }
-  );
+export async function ensureLocalInitialized(): Promise<void> {
+  const lastSyncedAt = await getMeta<string | null>("lastSyncedAt", null);
+  const pendingCount = await offlineDb.syncQueue.count();
+  emit({ lastSyncedAt, pendingCount });
 }
 
 export function scheduleSync(delayMs = 500): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || currentState.databaseConfigured === false) return;
   if (debouncedTimer) clearTimeout(debouncedTimer);
   debouncedTimer = setTimeout(() => {
     debouncedTimer = null;
-    void syncWithServer();
+    if (activeSyncPromise) void activeSyncPromise.then(() => scheduleSync());
+    else void syncWithServer();
   }, delayMs);
 }
 
@@ -117,9 +86,22 @@ async function runSync(): Promise<SyncState> {
   emit({ mode: "syncing", pendingCount, lastError: null });
 
   try {
+    // Never transmit queued inventory to a local-only deployment or signed-out session.
+    const session = await fetch("/api/session", { cache: "no-store" });
+    if (!session.ok) throw new Error("Could not check cloud access.");
+    const access = await session.json();
+    if (access.configured !== true || access.enabled !== true || access.connected !== true) {
+      emit({ mode: "local-only", databaseConfigured: false, pendingCount: await offlineDb.syncQueue.count(), lastError: null });
+      return currentState;
+    }
+
     // 1. Flush any queued local mutations FIFO
-    const queue = await offlineDb.syncQueue.orderBy("seq").toArray();
-    if (queue.length > 0) {
+    const localSeed = await getMeta("hasLocalDemoSeed", false);
+    // Never send edits to starter records to a newly connected database implicitly.
+    const pending = localSeed ? [] : await offlineDb.syncQueue.orderBy("seq").toArray();
+    const latest = new Map(pending.map(op => [`${op.entity}:${op.entityId}`, op.opId]));
+    let firstError: string | undefined;
+    for (const queue of batches(pending)) {
       const pushRes = await fetch("/api/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -142,11 +124,11 @@ async function runSync(): Promise<SyncState> {
         error?: string;
       };
 
-      if (pushRes.status === 503 && pushJson.configured === false) {
+      if (pushRes.status === 401 || (pushRes.status === 503 && pushJson.configured === false)) {
         emit({
           mode: "local-only",
           databaseConfigured: false,
-          pendingCount: queue.length,
+          pendingCount: await offlineDb.syncQueue.count(),
           lastError: null,
         });
         return currentState;
@@ -156,6 +138,7 @@ async function runSync(): Promise<SyncState> {
         throw new Error(pushJson.error || `Sync push failed (${pushRes.status})`);
       }
 
+      emit({ databaseConfigured: true });
       const applied = new Set(pushJson.appliedOpIds ?? []);
       const failedMap = new Map(
         (pushJson.failed ?? []).map((f) => [f.opId, f])
@@ -169,19 +152,22 @@ async function runSync(): Promise<SyncState> {
             continue;
           }
           const failure = failedMap.get(op.opId);
-          if (failure) {
-            if (failure.permanent) {
-              await offlineDb.syncQueue.delete(op.seq);
-            } else {
-              await offlineDb.syncQueue.update(op.seq, {
-                attempts: (op.attempts ?? 0) + 1,
-                lastError: failure.error,
-              });
-            }
+          // A later full record or delete supersedes a rejected version.
+          if (failure && latest.get(`${op.entity}:${op.entityId}`) !== op.opId) {
+            await offlineDb.syncQueue.delete(op.seq);
+            continue;
           }
+          const message = failure?.error ?? "Server did not acknowledge this edit.";
+          firstError ??= message;
+          await offlineDb.syncQueue.update(op.seq, {
+            attempts: op.attempts + 1, lastError: message,
+          });
         }
       });
     }
+
+    // A rejected write must remain visible locally, including its related records.
+    if (firstError) throw new Error(firstError);
 
     // 2. Pull fresh snapshot from Neon
     const bootRes = await fetch("/api/bootstrap", {
@@ -195,7 +181,7 @@ async function runSync(): Promise<SyncState> {
       error?: string;
     };
 
-    if (bootRes.status === 503 || bootJson.configured === false) {
+    if (bootRes.status === 401 || bootJson.configured === false) {
       const remaining = await offlineDb.syncQueue.count();
       emit({
         mode: "local-only",
@@ -210,12 +196,12 @@ async function runSync(): Promise<SyncState> {
       throw new Error(bootJson.error || `Bootstrap failed (${bootRes.status})`);
     }
 
+    emit({ databaseConfigured: true });
     const snapshot = bootJson.snapshot;
     await mergeServerSnapshot(snapshot);
 
     const now = new Date().toISOString();
     await setMeta("lastSyncedAt", now);
-    await setMeta("hasLocalDemoSeed", false);
     const remaining = await offlineDb.syncQueue.count();
 
     emit({
@@ -243,6 +229,23 @@ async function runSync(): Promise<SyncState> {
   }
 }
 
+// Bound each request by operation count and the approximate size of embedded photos.
+function* batches(operations: SyncOperation[]) {
+  let batch: SyncOperation[] = [];
+  let size = 0;
+  for (const op of operations) {
+    const length = JSON.stringify(op).length;
+    if (batch.length && (batch.length >= 100 || size + length > 3_000_000)) {
+      yield batch;
+      batch = [];
+      size = 0;
+    }
+    batch.push(op);
+    size += length;
+  }
+  if (batch.length) yield batch;
+}
+
 async function mergeServerSnapshot(snapshot: InventorySnapshot): Promise<void> {
   await offlineDb.transaction(
     "rw",
@@ -252,9 +255,14 @@ async function mergeServerSnapshot(snapshot: InventorySnapshot): Promise<void> {
       offlineDb.boxes,
       offlineDb.items,
       offlineDb.syncQueue,
+      offlineDb.meta,
     ],
     async () => {
       const stillPending = await offlineDb.syncQueue.toArray();
+      if (stillPending.length && await getMeta("hasLocalDemoSeed", false)) {
+        throw new Error("Local edits are safe on this device. Export a backup, then use Push local snapshot to merge them into Neon.");
+      }
+      await setMeta("hasLocalDemoSeed", false);
       const pendingByEntity = {
         room: new Set<string>(),
         pin: new Set<string>(),
@@ -266,8 +274,7 @@ async function mergeServerSnapshot(snapshot: InventorySnapshot): Promise<void> {
         pendingByEntity[op.entity].add(op.entityId);
       }
 
-      const incomingRooms =
-        snapshot.rooms.length > 0 ? snapshot.rooms : DEFAULT_ROOMS;
+      const incomingRooms = snapshot.rooms;
       const incomingRoomIds = new Set(incomingRooms.map((r) => r.id));
       for (const existing of await offlineDb.rooms.toArray()) {
         if (!incomingRoomIds.has(existing.id) && !pendingByEntity.room.has(existing.id)) {

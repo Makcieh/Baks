@@ -1,7 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import { drizzle, type NeonHttpDatabase } from "drizzle-orm/neon-http";
 import * as schema from "./schema";
-import { DEFAULT_ROOMS } from "./seed-data";
 import type { Box, Item, Pin, Room } from "@/types/inventory";
 
 export type AppDatabase = NeonHttpDatabase<typeof schema>;
@@ -28,10 +27,6 @@ export function getDb(): AppDatabase | null {
   globalForDb.__baksDb = db;
   globalForDb.__baksDbUrl = url;
   return db;
-}
-
-export async function ensureDefaultRooms(db: AppDatabase): Promise<void> {
-  await db.insert(schema.rooms).values(DEFAULT_ROOMS).onConflictDoNothing();
 }
 
 export function serializeRoom(row: schema.RoomRow): Room {
@@ -65,6 +60,7 @@ export function serializeBox(row: schema.BoxRow): Box {
     pin_id: row.pin_id,
     name: row.name,
     qr_code: row.qr_code,
+    profile: row.profile,
     thumbnail_url: row.thumbnail_url ?? null,
     updated_at:
       row.updated_at instanceof Date
@@ -82,6 +78,7 @@ export function serializeItem(row: schema.ItemRow): Item {
     quantity: row.quantity,
     photo_url: row.photo_url ?? null,
     notes: row.notes,
+    tracking: row.tracking,
     checked: row.checked,
     updated_at:
       row.updated_at instanceof Date

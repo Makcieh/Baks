@@ -2,10 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useLiveQuery } from "dexie-react-hooks";
 import { ArrowRight, Package, Search, Tag, X } from "lucide-react";
-import { offlineDb } from "@/lib/offline-db";
-import { RoomIcon } from "./room-icon";
+import { matchesBox, matchesItem } from "@/lib/inventory";
+import { useInventory } from "./inventory-provider";
 
 export function GlobalSearchModal({
   open,
@@ -18,10 +17,8 @@ export function GlobalSearchModal({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [query, setQuery] = useState("");
 
-  const rooms = useLiveQuery(() => offlineDb.rooms.orderBy("sort_order").toArray(), []) ?? [];
-  const pins = useLiveQuery(() => offlineDb.pins.toArray(), []) ?? [];
-  const boxes = useLiveQuery(() => offlineDb.boxes.toArray(), []) ?? [];
-  const items = useLiveQuery(() => offlineDb.items.toArray(), []) ?? [];
+  const maps = useInventory();
+  const { boxes, items } = maps;
 
   useEffect(() => {
     if (open) {
@@ -39,18 +36,10 @@ export function GlobalSearchModal({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  const maps = useMemo(() => {
-    const roomById = new Map(rooms.map((r) => [r.id, r]));
-    const pinById = new Map(pins.map((p) => [p.id, p]));
-    const boxById = new Map(boxes.map((b) => [b.id, b]));
-    return { roomById, pinById, boxById };
-  }, [rooms, pins, boxes]);
-
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) {
       return {
-        rooms: rooms.slice(0, 4),
         boxes: [...boxes]
           .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
           .slice(0, 4),
@@ -58,37 +47,22 @@ export function GlobalSearchModal({
       };
     }
 
-    const matchedRooms = rooms.filter((r) => r.name.toLowerCase().includes(q));
     const matchedBoxes = boxes
-      .filter((b) => {
-        const pin = maps.pinById.get(b.pin_id);
-        const room = pin ? maps.roomById.get(pin.room_id) : undefined;
-        return (
-          b.name.toLowerCase().includes(q) ||
-          b.qr_code.toLowerCase().includes(q) ||
-          pin?.label.toLowerCase().includes(q) ||
-          room?.name.toLowerCase().includes(q)
-        );
-      })
+      .filter(b => matchesBox(b, maps.location(b).label, q))
       .slice(0, 8);
 
     const matchedItems = items
-      .filter(
-        (i) =>
-          i.name.toLowerCase().includes(q) ||
-          i.category.toLowerCase().includes(q) ||
-          i.notes.toLowerCase().includes(q)
-      )
+      .filter(i => matchesItem(i, q))
       .slice(0, 12);
 
-    return { rooms: matchedRooms, boxes: matchedBoxes, items: matchedItems };
-  }, [query, rooms, boxes, items, maps]);
+    return { boxes: matchedBoxes, items: matchedItems };
+  }, [query, boxes, items, maps]);
 
   if (!open) return null;
 
   const hasQuery = query.trim().length > 0;
   const totalCount =
-    results.rooms.length + results.boxes.length + results.items.length;
+    results.boxes.length + results.items.length;
 
   function go(href: string) {
     onClose();
@@ -116,7 +90,7 @@ export function GlobalSearchModal({
                 go(`/inventory?q=${encodeURIComponent(query.trim())}`);
               }
             }}
-            placeholder="Search items, box codes, rooms, or spots…"
+            placeholder="Search items, box codes, colors, types or locations…"
             className="w-full bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted"
           />
           {hasQuery && (
@@ -160,7 +134,7 @@ export function GlobalSearchModal({
                         <button
                           key={item.id}
                           type="button"
-                          onClick={() => go(`/boxes/${item.box_id}`)}
+                          onClick={() => go(`/boxes/${encodeURIComponent(item.box_id)}?item=${encodeURIComponent(item.id)}`)}
                           className="flex w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-left transition hover:bg-linen"
                         >
                           <div className="flex min-w-0 items-center gap-2.5">
@@ -208,7 +182,7 @@ export function GlobalSearchModal({
                         <button
                           key={box.id}
                           type="button"
-                          onClick={() => go(`/boxes/${box.id}`)}
+                          onClick={() => go(`/boxes/${encodeURIComponent(box.id)}`)}
                           className="flex w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-left transition hover:bg-linen"
                         >
                           <div className="flex min-w-0 items-center gap-2.5">
@@ -220,7 +194,7 @@ export function GlobalSearchModal({
                                 {box.name}
                               </p>
                               <p className="truncate text-xs text-ink-muted">
-                                {room?.name ?? "Room"}
+                                {room?.name ?? "Location"}
                                 {pin ? ` · ${pin.label}` : ""}
                               </p>
                             </div>
@@ -235,29 +209,7 @@ export function GlobalSearchModal({
                 </div>
               )}
 
-              {results.rooms.length > 0 && (
-                <div>
-                  <p className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                    {hasQuery ? `Rooms (${results.rooms.length})` : "Jump to Room"}
-                  </p>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {results.rooms.map((room) => (
-                      <button
-                        key={room.id}
-                        type="button"
-                        onClick={() => go(`/?room=${encodeURIComponent(room.id)}`)}
-                        className="flex items-center justify-between rounded-xl border border-linen-border bg-linen/50 px-3 py-2 text-left text-xs font-semibold text-ink transition hover:border-cobalt hover:bg-cobalt-soft/50"
-                      >
-                        <span className="flex items-center gap-2 truncate">
-                          <RoomIcon name={room.icon} className="h-3.5 w-3.5 text-cobalt" />
-                          <span className="truncate">{room.name}</span>
-                        </span>
-                        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
+
             </div>
           )}
         </div>

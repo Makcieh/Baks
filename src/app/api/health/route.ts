@@ -1,6 +1,7 @@
+import { requireDb } from "@/lib/api-helpers";
 import { sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { getDb, isDatabaseConfigured } from "@/db";
+import { isDatabaseConfigured } from "@/db";
 
 export const dynamic = "force-dynamic";
 
@@ -14,16 +15,8 @@ export async function GET() {
     });
   }
 
-  const db = getDb();
-  if (!db) {
-    return NextResponse.json({
-      ok: true,
-      configured: false,
-      connected: false,
-      mode: "local-only",
-    });
-  }
-
+  const { db, response } = await requireDb();
+  if (!db) return response;
   try {
     await db.execute(sql`select 1`);
     return NextResponse.json({

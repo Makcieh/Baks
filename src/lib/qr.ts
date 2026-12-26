@@ -5,7 +5,7 @@ const qrCache = new Map<string, string>();
 export async function generateQrDataUrl(
   text: string,
   size = 320,
-  colorDark = "#1C1A17",
+  colorDark = "#26382c",
   colorLight = "#FFFFFF"
 ): Promise<string> {
   const key = `${text}|${size}|${colorDark}|${colorLight}`;
@@ -14,7 +14,7 @@ export async function generateQrDataUrl(
 
   const url = await QRCode.toDataURL(text, {
     width: size,
-    margin: 1,
+    margin: 4,
     errorCorrectionLevel: "M",
     color: {
       dark: colorDark,
@@ -40,7 +40,7 @@ export async function downloadBoxQrPng(options: {
   const width = 640;
   const height = 780;
 
-  const qrUrl = await generateQrDataUrl(payload, 440, "#1C1A17", "#FFFFFF");
+  const qrUrl = await generateQrDataUrl(payload, 440, "#26382c", "#FFFFFF");
   const qrImg = await new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
@@ -63,13 +63,13 @@ export async function downloadBoxQrPng(options: {
   ctx.lineWidth = 4;
   ctx.strokeRect(18, 18, width - 36, height - 36);
 
-  // Header sky-blue bar accent
-  ctx.fillStyle = "#0284C7";
+  // Header sage bar accent
+  ctx.fillStyle = "#2e5c45";
   ctx.fillRect(18, 18, width - 36, 10);
 
   // Box code
-  ctx.fillStyle = "#0369A1";
-  ctx.font = '700 42px "Spline Sans Mono", ui-monospace, SFMono-Regular, monospace';
+  ctx.fillStyle = "#2e5c45";
+  ctx.font = '700 42px "Spline Sans Mono Variable", ui-monospace, SFMono-Regular, monospace';
   ctx.textAlign = "center";
   ctx.fillText(qrCode, width / 2, 104, width - 80);
 
@@ -77,18 +77,18 @@ export async function downloadBoxQrPng(options: {
   ctx.drawImage(qrImg, (width - 430) / 2, 134, 430, 430);
 
   // Box name
-  ctx.fillStyle = "#1C1A17";
-  ctx.font = '700 32px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillStyle = "#26382c";
+  ctx.font = '700 32px "Fraunces Variable", system-ui, sans-serif';
   ctx.fillText(truncateText(boxName, 30), width / 2, 628, width - 88);
 
   // Location subtitle
   ctx.fillStyle = "#5C564C";
-  ctx.font = '500 22px "Instrument Sans", system-ui, sans-serif';
+  ctx.font = '500 22px "DM Sans Variable", system-ui, sans-serif';
   ctx.fillText(truncateText(locationLabel, 44), width / 2, 672, width - 88);
 
   // App mark footer
   ctx.fillStyle = "#857D70";
-  ctx.font = '600 18px "Spline Sans Mono", ui-monospace, monospace';
+  ctx.font = '600 18px "Spline Sans Mono Variable", ui-monospace, monospace';
   ctx.fillText(appName.toUpperCase(), width / 2, 728);
 
   const link = document.createElement("a");

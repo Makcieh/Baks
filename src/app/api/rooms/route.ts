@@ -1,6 +1,6 @@
 import { asc } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { ensureDefaultRooms, serializeRoom } from "@/db";
+import { serializeRoom } from "@/db";
 import { rooms } from "@/db/schema";
 import { jsonError, requireDb } from "@/lib/api-helpers";
 import { roomPayloadSchema } from "@/lib/validation";
@@ -8,10 +8,9 @@ import { roomPayloadSchema } from "@/lib/validation";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const { db, response } = requireDb();
+  const { db, response } = await requireDb();
   if (!db) return response;
 
-  await ensureDefaultRooms(db);
   const rows = await db
     .select()
     .from(rooms)
@@ -20,7 +19,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const { db, response } = requireDb();
+  const { db, response } = await requireDb();
   if (!db) return response;
 
   const body = await request.json().catch(() => null);

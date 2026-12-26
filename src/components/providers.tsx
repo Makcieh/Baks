@@ -80,6 +80,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const [config, setConfig] = useState<AppBrandingConfig>(DEFAULT_APP_CONFIG);
   const [syncState, setSyncState] = useState<SyncState>(() => getSyncState());
   const [ready, setReady] = useState(false);
+  const [storageError, setStorageError] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   // Load saved runtime branding overrides
@@ -147,19 +148,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
     let cancelled = false;
 
     (async () => {
-      let initialPrefix = DEFAULT_APP_CONFIG.boxCodePrefix;
       try {
-        const raw = window.localStorage.getItem(CONFIG_STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw) as Partial<AppBrandingConfig>;
-          if (parsed.boxCodePrefix) {
-            initialPrefix = normalizeBoxCodePrefix(parsed.boxCodePrefix);
-          }
-        }
+        await ensureLocalInitialized();
       } catch {
-        // ignore
+        if (!cancelled) setStorageError(true);
+        return;
       }
-      await ensureLocalInitialized(initialPrefix);
       if (!cancelled) {
         setReady(true);
         void syncWithServer();
@@ -173,12 +167,17 @@ export function Providers({ children }: { children: React.ReactNode }) {
       void syncWithServer();
     };
 
+    const refreshCloud = () => {
+      if (document.visibilityState === "visible" && getSyncState().databaseConfigured) void syncWithServer();
+    };
+    document.addEventListener("visibilitychange", refreshCloud);
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
 
     return () => {
       cancelled = true;
       unsubscribe();
+      document.removeEventListener("visibilitychange", refreshCloud);
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
     };
@@ -194,7 +193,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     } else {
       navigator.serviceWorker.getRegistrations().then((regs) => {
         for (const reg of regs) {
-          void reg.unregister();
+          if (reg.active?.scriptURL === window.location.origin + "/sw.js") void reg.unregister();
         }
       });
     }
@@ -207,7 +206,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const toast = useCallback(
     (msg: Omit<ToastMessage, "id">) => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      setToasts((prev) => [...prev.slice(-3), { ...msg, id }]);
+      setToasts([{ ...msg, id }]);
       setTimeout(() => {
         dismissToast(id);
       }, 3600);
@@ -231,7 +230,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <AppConfigContext.Provider value={configValue}>
       <SyncContext.Provider value={syncValue}>
         <ToastContext.Provider value={toastValue}>
-          {children}
+          {storageError ? (
+            <main className="mx-auto max-w-md p-8" role="alert">
+              <h1 className="mb-3 text-xl font-bold">Local storage unavailable</h1>
+              <p>Allow site storage in your browser and reload to open your inventory.</p>
+            </main>
+          ) : children}
           <div
             aria-live="polite"
             className="no-print pointer-events-none fixed inset-x-4 bottom-24 z-50 flex flex-col items-end gap-2 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-96"

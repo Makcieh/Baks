@@ -13,7 +13,7 @@ import { boxPayloadSchema } from "@/lib/validation";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const { db, response } = requireDb();
+  const { db, response } = await requireDb();
   if (!db) return response;
 
   const { searchParams } = new URL(request.url);
@@ -53,7 +53,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const { db, response } = requireDb();
+  const { db, response } = await requireDb();
   if (!db) return response;
 
   const body = await request.json().catch(() => null);
@@ -71,6 +71,7 @@ export async function POST(request: Request) {
         pin_id: parsed.data.pin_id,
         name: parsed.data.name,
         qr_code: parsed.data.qr_code,
+        profile: parsed.data.profile,
         thumbnail_url: parsed.data.thumbnail_url,
         updated_at: parsed.data.updated_at,
       })
